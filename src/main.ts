@@ -100,3 +100,22 @@ const teacher: Teacher = {
 console.log(TeacherSchema.parse(teacher));
 console.log(TeacherSchema.safeParse(teacher)); // if failed "{ success: false, error: [Getter/Setter] }"
 console.log(TeacherSchema.safeParse(teacher).success);
+
+// coerce: mengubah (convert) input ke tipe target dulu, baru divalidasi.
+// Berguna untuk data yang selalu berupa string (query URL, form, env var).
+const QuerySchema = z.object({
+  page: z.coerce.number().min(1), // "2" -> 2
+  isActive: z.coerce.boolean(), // "false" -> true (hati-hati, lihat catatan)
+  createdAt: z.coerce.date(), // "2026-12-08" -> Date
+});
+
+console.log(QuerySchema.parse({ page: "2", isActive: "true", createdAt: "2026-12-08" }));
+
+// Tanpa coerce, z.number() menolak string "2".
+console.log(z.number().safeParse("2").success); // false
+console.log(z.coerce.number().safeParse("2").success); // true
+
+// Catatan: z.coerce.boolean() memakai Boolean(x), jadi string apa pun yang tidak
+// kosong (termasuk "false") menjadi true. Untuk "true"/"false" gunakan z.stringbool().
+// Input yang tidak bisa diubah, misal "abc" ke number, menghasilkan NaN dan gagal.
+console.log(z.coerce.number().safeParse("abc").success); // false
